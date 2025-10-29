@@ -18,6 +18,7 @@
     --panel: #121621;
     --muted: #2a2f3c;
     --line: #1e2430;
+    --grid-line: rgba(30, 36, 48, 0.3);  /* lighter grid lines for default */
     --text: #e6e9ef;
     --text-muted: #9aa3b2;
     --accent: #5b9cff;
@@ -32,6 +33,7 @@
     --panel: #15152a;
     --muted: #252545;
     --line: #353565;
+    --grid-line: rgba(53, 53, 101, 0.3);  /* lighter grid lines */
     --text: #ffffff;
     --text-muted: #b8b8ff;
     --accent: #8b5cf6;
@@ -46,6 +48,7 @@
     --panel: #ffffff;
     --muted: #f1f3f5;
     --line: #e9ecef;
+    --grid-line: rgba(233, 236, 239, 0.5);  /* lighter grid lines */
     --text: #1a1a1a;
     --text-muted: #495057;
     --accent: #0d6efd;
@@ -60,6 +63,7 @@
     --panel: #FFF7E1;     /* slightly lighter paper */
     --muted: #F7E7B4;     /* pale mustard */
     --line: #1B1A19;      /* dark ink */
+    --grid-line: rgba(27, 26, 25, 0.3);  /* lighter grid lines */
     --text: #1B1A19;      /* dark ink */
     --text-muted: #5B4E3B;/* brownish ink */
     --accent: #D97744;    /* warm coral-orange */
@@ -74,6 +78,7 @@
     --panel: #faf9f7;     /* warm off-white */
     --muted: #ede8e0;     /* soft beige */
     --line: #5d4037;      /* deep brown */
+    --grid-line: rgba(93, 64, 55, 0.3);  /* lighter grid lines */
     --text: #3e2723;      /* dark brown text */
     --text-muted: #6d4c41;/* medium brown */
     --accent: #d4a574;    /* muted brown */
@@ -432,15 +437,15 @@
       to right,
       transparent 0,
       transparent calc(100% / var(--hour-cols) - var(--grid-gap)),
-      var(--line) calc(100% / var(--hour-cols) - var(--grid-gap)),
-      var(--line) calc(100% / var(--hour-cols))
+      var(--grid-line, rgba(0, 0, 0, 0.2)) calc(100% / var(--hour-cols) - var(--grid-gap)),
+      var(--grid-line, rgba(0, 0, 0, 0.2)) calc(100% / var(--hour-cols))
     );
   }
   .day-row{
     display: grid;
     grid-template-columns: var(--day-label-width) 1fr;
     background: var(--panel);
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--grid-line, rgba(0, 0, 0, 0.2));
     position: relative;
   }
   .day-row:first-child{
@@ -608,6 +613,21 @@
     min-width: 480px; /* Ensure hour scale is horizontally scrollable on small screens */
   }
 
+  /* Logo */
+  .logo {
+    position: fixed;
+    top: 12px;
+    left: 24px;
+    z-index: 100;
+    height: 45px;
+    display: flex;
+    align-items: center;
+  }
+  .logo img {
+    height: 100%;
+    width: auto;
+    max-width: 220px;
+  }
   /* Edit Panel */
   .edit-controls{
     position: fixed;
@@ -862,6 +882,10 @@
 </style>
 </head>
 <body>
+  <div class="logo">
+    <img src="logo/oecd_en.svg" alt="OECD">
+  </div>
+  
   <div class="edit-controls">
     <button class="btn btn-primary" id="editToggle">Edit Events</button>
     <button class="btn" id="reloadBtn">Reload from File</button>
