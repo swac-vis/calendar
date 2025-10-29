@@ -608,9 +608,15 @@
   .scroll-x{
     overflow-x: auto;
     overflow-y: hidden;
+    /* Hide scrollbar UI but keep scrolling */
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE and Edge */
+  }
+  .scroll-x::-webkit-scrollbar { /* Chrome, Safari, Opera */
+    height: 0; /* hide horizontal bar */
   }
   .hours, .track{
-    min-width: 480px; /* Ensure hour scale is horizontally scrollable on small screens */
+    min-width: 480px; /* Allow horizontal scroll on small screens */
   }
 
   /* Logo */
@@ -892,7 +898,7 @@
     <!-- <button class="btn" id="clearBtn">Clear Storage</button> -->
     <button class="btn" id="exportBtn">Export JSON</button>
     <input type="file" id="importFile" accept=".json" style="display:none">
-    <button class="btn" id="importBtn">Import JSON</button>
+    <!-- <button class="btn" id="importBtn">Import JSON</button> -->
     <button class="btn" id="themeBtn" title="Color Mode">🎨</button>
   </div>
 
@@ -1661,7 +1667,6 @@
       el.title = `${title}  ${mmToLabel(startMinutes)} - ${mmToLabel(endMinutes)}`;
       el.style.cursor = 'pointer';
       el.innerHTML = `
-        <span class="dot" style="background: ${colorHex};"></span>
         <span class="title">${title}</span>
         <span class="time">(${mmToLabel(startMinutes)} - ${mmToLabel(endMinutes)})</span>
       `;
@@ -1691,6 +1696,9 @@
     setTimeout(updateGridHeight, 50);
     // Also update on window resize to keep in sync
     window.addEventListener('resize', updateGridHeight, { once: true });
+    
+    // Initialize horizontal scroll sync between header and all rows
+    initHorizontalScrollSync();
   }
 
   // Helper: convert relative offset + HH:MM to ISO string
@@ -2145,10 +2153,10 @@
     URL.revokeObjectURL(url);
   });
 
-  // Import JSON
-  importBtn.addEventListener('click', () => {
-    importFile.click();
-  });
+//   // Import JSON
+//   importBtn.addEventListener('click', () => {
+//     importFile.click();
+//   });
 
   importFile.addEventListener('change', (e) => {
     const file = e.target.files[0];
@@ -2205,6 +2213,31 @@
       closeDetailPanel();
     }
   });
+
+  // Sync horizontal scrolling so header hours and all day rows move together
+  function initHorizontalScrollSync() {
+    const scrollers = Array.from(document.querySelectorAll('.scroll-x'));
+    if (scrollers.length <= 1) return;
+    let isSyncing = false;
+    scrollers.forEach((el) => {
+      // Detach previous handler if exists to avoid duplicates on re-render
+      if (el._syncHandler) {
+        el.removeEventListener('scroll', el._syncHandler);
+      }
+      const handler = () => {
+        if (isSyncing) return;
+        isSyncing = true;
+        const left = el.scrollLeft;
+        scrollers.forEach((other) => {
+          if (other !== el) other.scrollLeft = left;
+        });
+        isSyncing = false;
+      };
+      el.addEventListener('scroll', handler, { passive: true });
+      // Store to remove on next render
+      el._syncHandler = handler;
+    });
+  }
 
 </script>
 </body>
