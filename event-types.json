@@ -1,0 +1,26 @@
+{
+  "Meeting": {
+    "color": "#4A90E2",
+    "label": "Meeting"
+  },
+  "Workshop": {
+    "color": "#17A2B8",
+    "label": "Workshop"
+  },
+  "Presentation": {
+    "color": "#E74C3C",
+    "label": "Presentation"
+  },
+  "Planning": {
+    "color": "#F39C12",
+    "label": "Planning"
+  },
+  "Mission": {
+    "color": "#27AE60",
+    "label": "Mission"
+  },
+  "Other": {
+    "color": "#95A5A6",
+    "label": "Other"
+  }
+}

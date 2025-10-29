@@ -1,0 +1,2188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Gantt Calendar</title>
+<style>
+  :root{
+    --hour-cols: 12;
+    --hour-start: 8;
+    --hour-end: 20;
+    --hour-range: 12;
+    --track-height: 64px;
+    --day-label-width: 120px;
+    --grid-gap: 1px;
+    /* Default colors (dark mode) */
+    --bg: #0b0d12;
+    --panel: #121621;
+    --muted: #2a2f3c;
+    --line: #1e2430;
+    --text: #e6e9ef;
+    --text-muted: #9aa3b2;
+    --accent: #5b9cff;
+    --accent-2: #9b7bff;
+    --accent-3: #35c8a1;
+    --today: #ff6b6b;
+  }
+  
+  /* Dark mode - Deep purple-blue, sophisticated */
+  [data-theme="dark"] {
+    --bg: #0a0a1a;
+    --panel: #15152a;
+    --muted: #252545;
+    --line: #353565;
+    --text: #ffffff;
+    --text-muted: #b8b8ff;
+    --accent: #8b5cf6;
+    --accent-2: #a78bfa;
+    --accent-3: #38bdf8;
+    --today: #ff6b6b;
+  }
+  
+  /* Light mode - Clean, modern and professional */
+  [data-theme="light"] {
+    --bg: #f8f9fa;
+    --panel: #ffffff;
+    --muted: #f1f3f5;
+    --line: #e9ecef;
+    --text: #1a1a1a;
+    --text-muted: #495057;
+    --accent: #0d6efd;
+    --accent-2: #6f42c1;
+    --accent-3: #198754;
+    --today: #dc3545;
+  }
+  
+  /* Colorful mode - Retro poster: warm paper + bold ink colors */
+  [data-theme="colorful"] {
+    --bg: #FFF3D6;        /* warm paper */
+    --panel: #FFF7E1;     /* slightly lighter paper */
+    --muted: #F7E7B4;     /* pale mustard */
+    --line: #1B1A19;      /* dark ink */
+    --text: #1B1A19;      /* dark ink */
+    --text-muted: #5B4E3B;/* brownish ink */
+    --accent: #D97744;    /* warm coral-orange */
+    --accent-2: #C8582A;  /* deep terracotta */
+    --accent-3: #1AAE6F;  /* poster green */
+    --today: #C8582A;     /* deep terracotta for time line */
+  }
+  
+  /* Funky mode - Graffiti style: muted brown-pink color clash */
+  [data-theme="funky"] {
+    --bg: #ffffff;        /* white base for graffiti */
+    --panel: #faf9f7;     /* warm off-white */
+    --muted: #ede8e0;     /* soft beige */
+    --line: #5d4037;      /* deep brown */
+    --text: #3e2723;      /* dark brown text */
+    --text-muted: #6d4c41;/* medium brown */
+    --accent: #d4a574;    /* muted brown */
+    --accent-2: #d4959e;  /* soft dusty pink */
+    --accent-3: #bc8a65;  /* warm tan brown */
+    --today: #c97188;     /* muted rose pink for time line */
+  }
+  
+  /* Special effects for dark mode */
+  [data-theme="dark"] .header {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    border-top: 3px solid var(--line);
+    border-bottom: 3px solid var(--line);
+  }
+  
+  [data-theme="dark"] .day-row {
+    background: linear-gradient(135deg, var(--panel) 0%, rgba(37,37,69,0.5) 100%);
+  }
+  
+  [data-theme="dark"] .day-row:nth-child(even) {
+    background: linear-gradient(135deg, var(--panel) 0%, rgba(53,53,101,0.3) 100%);
+  }
+  
+  [data-theme="dark"] .item {
+    box-shadow: 0 2px 8px rgba(139,92,246,0.3);
+  }
+  
+  [data-theme="dark"] .item:hover {
+    box-shadow: 0 4px 16px rgba(139,92,246,0.5);
+    transform: translateY(-2px);
+  }
+  
+  [data-theme="dark"] .now-line {
+    box-shadow: 0 0 8px 2px rgba(255,107,107,0.6);
+  }
+  
+  /* Special effects for colorful mode - retro poster blocks (no gradients) */
+  [data-theme="colorful"] .header {
+    box-shadow: 0 3px 10px rgba(27, 26, 25, 0.15);  /* deeper shadow for retro feel */
+    border-top: 3px solid var(--line);
+    border-bottom: 3px solid var(--line);
+  }
+  
+  [data-theme="colorful"] .hour-cell {
+    color: var(--text);
+  }
+  
+  [data-theme="colorful"] .day-row {
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+  }
+  
+  [data-theme="colorful"] .item {
+    border: 2px solid var(--line);  /* ink borders */
+    border-radius: 4px;              /* mild retro corners */
+    font-weight: 800;
+  }
+  
+  [data-theme="colorful"] .now-line {
+    background: var(--accent-2);  /* warm terracotta time line */
+    width: 3px;
+  }
+  
+  [data-theme="colorful"] .rows {
+    border: 1px solid var(--line);
+  }
+  
+  [data-theme="colorful"] .btn-primary {
+    background: var(--accent-2);  /* warm terracotta button */
+    border: 2px solid var(--line);
+    color: #ffffff;
+    font-weight: 800;
+  }
+  
+  [data-theme="colorful"] .btn-primary:hover {
+    background: var(--accent);  /* lighter coral on hover */
+  }
+  
+  [data-theme="colorful"] .item .title {
+    color: var(--text);  /* dark text for events */
+    font-weight: 800;
+  }
+  
+  [data-theme="colorful"] .item .time {
+    color: var(--text-muted);  /* dark muted text for time */
+    font-weight: 700;
+  }
+  
+  [data-theme="colorful"] .btn {
+    border: 2px solid var(--line);
+    font-weight: 600;
+  }
+  
+  [data-theme="colorful"] .day-label .date {
+    color: var(--text);
+    font-weight: 700;
+  }
+  
+  [data-theme="colorful"] .day-label .weekday {
+    color: var(--text-muted);
+  }
+  
+  [data-theme="colorful"] .hour-cell {
+    color: var(--text);
+    font-weight: 600;
+  }
+  
+  /* Light mode special touches */
+  [data-theme="light"] .header {
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    border-top: 3px solid var(--line);
+    border-bottom: 3px solid var(--line);
+  }
+  
+  [data-theme="light"] .day-row {
+    border-top: 1px solid var(--line);
+  }
+  
+  [data-theme="light"] .item {
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    color: #1a1a1a;
+  }
+  
+  [data-theme="light"] .item:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  
+  [data-theme="light"] .day-label .date {
+    color: #1a1a1a;
+    font-weight: 600;
+  }
+  
+  [data-theme="light"] .day-label .weekday {
+    color: #495057;
+  }
+  
+  [data-theme="light"] .hour-cell {
+    color: #495057;
+  }
+  
+  [data-theme="light"] .day-label-head {
+    color: #495057;
+  }
+  
+  [data-theme="light"] .item .time {
+    color: #495057;
+  }
+  
+  /* Funky mode special effects - Graffiti style with bold colors */
+  [data-theme="funky"] .header {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    border-bottom: 3px solid var(--line);
+    background: var(--panel);
+    border-top: 4px solid var(--accent);
+  }
+  
+  [data-theme="funky"] .day-row {
+    background: var(--panel);
+    border-top: 2px solid var(--line);
+  }
+  
+  [data-theme="funky"] .day-row:nth-child(even) {
+    background: #faf9f7;
+    border-left: 4px solid var(--accent-2);
+  }
+  
+  [data-theme="funky"] .day-row:nth-child(odd) {
+    border-left: 4px solid var(--accent);
+  }
+  
+  [data-theme="funky"] .item {
+    border: 3px solid var(--line);
+    border-radius: 4px;
+    font-weight: 700;
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.2);
+    color: #1a1a1a; /* dark text color */
+  }
+  
+  [data-theme="funky"] .item:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 rgba(0,0,0,0.3);
+  }
+  
+  [data-theme="funky"] .item .title {
+    color: #1a1a1a; /* dark text for title */
+    font-weight: 700;
+  }
+  
+  [data-theme="funky"] .item .time {
+    color: #333333; /* dark muted text for time */
+    opacity: 1;
+  }
+  
+  [data-theme="funky"] .now-line {
+    background: var(--today);
+    width: 4px;
+    box-shadow: 0 0 8px rgba(233,30,99,0.6);
+  }
+  
+  [data-theme="funky"] .rows {
+    border: 4px solid var(--line);
+    border-radius: 0;
+  }
+  
+  [data-theme="funky"] .btn-primary {
+    background: var(--accent);
+    border: 3px solid var(--line);
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.3);
+    border-radius: 0;
+  }
+  
+  [data-theme="funky"] .btn-primary:hover {
+    background: var(--accent-2);
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.3);
+  }
+  
+  [data-theme="funky"] .btn {
+    border: 3px solid var(--line);
+    border-radius: 0;
+    font-weight: 600;
+    box-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+  }
+  
+  [data-theme="funky"] .btn:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.2);
+  }
+  
+  [data-theme="funky"] .hour-cell {
+    color: var(--text);
+    font-weight: 700;
+    border-left: 2px solid var(--line);
+  }
+  
+  [data-theme="funky"] .day-label {
+    border-right: 3px solid var(--line);
+  }
+  
+  [data-theme="funky"] .day-label .date {
+    color: var(--text);
+    font-weight: 800;
+    font-size: 15px;
+  }
+  
+  [data-theme="funky"] .day-label .weekday {
+    color: var(--accent-2);
+    font-weight: 700;
+  }
+  
+  [data-theme="funky"] .day-label-head {
+    font-weight: 700;
+  }
+  *{ box-sizing: border-box; }
+  body{
+    margin: 0;
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+    background: var(--bg);
+    color: var(--text);
+  }
+  .calendar{
+    max-width: 1200px;
+    margin: 24px auto;
+    padding: 12px;
+    margin-top: 60px; /* Space for fixed buttons */
+  }
+  /* Viewport that contains the time bar (header) and the scrollable rows */
+  .calendar-viewport{
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    /* Keep the whole calendar visible under the fixed button row */
+    height: calc(100vh - 96px);
+    overflow: hidden; /* clip internal scroll */
+    border-radius: 8px;
+  }
+  .header{
+    display: grid;
+    grid-template-columns: var(--day-label-width) 1fr;
+    align-items: end;
+    /* Stick to top inside calendar viewport, not the whole page */
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    backdrop-filter: blur(8px);
+    z-index: 5;
+    transition: background 0.3s ease;
+    margin-bottom: 8px;
+    /* Curtain effect with subtle separation */
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    padding: 4px 0;
+  }
+  .header .day-label-head{
+    height: 40px;
+    display: flex;
+    align-items: end;
+    padding: 0 8px;
+    color: var(--text-muted);
+    font-size: 12px;
+    letter-spacing: .02em;
+    background: transparent;
+  }
+  .hours{
+    display: grid;
+    grid-template-columns: repeat(var(--hour-cols), 1fr);
+    gap: var(--grid-gap);
+    background: transparent;
+    position: relative;
+  }
+  .hour-cell{
+    text-align: left;
+    padding: 8px 0 6px 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    position: relative;
+    z-index: 2;
+  }
+  .hour-cell:first-child{ border-left: none; }
+
+  .rows{
+    /* Scroll only the rows inside the viewport */
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    position: relative;
+    flex: 1;
+    /* Hide scrollbar but keep scrolling functionality */
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE and Edge */
+  }
+  
+  .rows::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Opera */
+  }
+  /* Create a wrapper for scrollable content to ensure grid covers all content */
+  .rows-content{
+    position: relative;
+    min-height: 100%;
+  }
+  .rows::before{
+    content: '';
+    position: absolute;
+    left: var(--day-label-width);
+    /* offset by top border to avoid 1px bleed */
+    top: 1px;
+    right: 0;
+    /* match content height minus borders */
+    height: calc(var(--grid-height, 0px) - 2px);
+    pointer-events: none;
+    z-index: 1;
+    /* Unified vertical grid for all rows */
+    background-image: repeating-linear-gradient(
+      to right,
+      transparent 0,
+      transparent calc(100% / var(--hour-cols) - var(--grid-gap)),
+      var(--line) calc(100% / var(--hour-cols) - var(--grid-gap)),
+      var(--line) calc(100% / var(--hour-cols))
+    );
+  }
+  .day-row{
+    display: grid;
+    grid-template-columns: var(--day-label-width) 1fr;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    position: relative;
+  }
+  .day-row:first-child{
+    border-top: 1px solid var(--line);
+  }
+  
+  /* Weekend styling - compact rows with darker background */
+  .day-row.weekend{
+    opacity: 0.6;
+  }
+  
+  /* Weekend darker backgrounds for light mode */
+  [data-theme="light"] .day-row.weekend {
+    background: #e9ecef !important;  /* deeper gray for weekends in light mode */
+    opacity: 1;
+  }
+  
+  /* Weekend darker backgrounds for colorful mode */
+  [data-theme="colorful"] .day-row.weekend {
+    background: #FFE2A8 !important;  /* warm sand for weekends */
+  }
+  
+  /* Weekend styling for funky mode - yellow-blue clash */
+  [data-theme="funky"] .day-row.weekend {
+    background: var(--accent) !important;  /* vibrant yellow for weekends */
+    opacity: 1;
+    border-top: 4px solid var(--line);
+    border-bottom: 2px solid var(--line);
+    border-left: 6px solid var(--line) !important;
+  }
+  
+  [data-theme="funky"] .day-row.weekend:nth-child(even) {
+    background: var(--accent-2) !important;  /* bright blue for even weekends */
+    border-left: 6px solid var(--accent) !important;
+  }
+  
+  [data-theme="funky"] .day-row.weekend .day-label {
+    background: var(--line);
+    border-right: 3px solid var(--accent);
+    color: var(--accent);
+    font-weight: 800;
+  }
+  
+  [data-theme="funky"] .day-row.weekend:nth-child(even) .day-label {
+    background: var(--accent);
+    border-right: 3px solid var(--line);
+    color: var(--line);
+    font-weight: 800;
+  }
+  .day-row.weekend .track{
+    min-height: 6px; /* Very compact height for weekends */
+  }
+  .day-row.weekend .day-label{
+    padding: 1px 10px;
+    gap: 1px;
+    line-height: 1.2;
+  }
+  .day-row.weekend .day-label .date{
+    font-size: 9px;
+    font-weight: 500;
+    color: var(--text-muted);
+    line-height: 1.2;
+  }
+  .day-row.weekend .day-label .weekday{
+    font-size: 7px;
+    color: var(--text-muted);
+    opacity: 0.7;
+    line-height: 1.2;
+  }
+  
+  .day-label{
+    padding: 10px 10px;
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .day-label .date{
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .day-label .weekday{
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .track{
+    position: relative;
+    height: var(--track-height);
+    /* Remove individual grid background, use parent's unified grid */
+    background: transparent;
+  }
+  .track .subgrid{
+    position: absolute;
+    inset: 0;
+    z-index: 2; /* Above grid lines */
+  }
+
+  /* Event block */
+  .item{
+    position: absolute;
+    top: 8px;
+    height: 20px;
+    z-index: 2; /* Above grid lines */
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: #ffffff;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    border: 1px solid rgba(255,255,255,0.12);
+    cursor: pointer;
+  }
+  .item .dot{
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    opacity: .9;
+  }
+  /* Colors are applied dynamically via inline styles */
+
+  .item:hover{
+    outline: 2px solid rgba(255,255,255,0.2);
+    z-index: 2;
+    transform: translateY(-1px);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .item .title{
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .item .time{
+    color: #e9eef7;
+    opacity: .9;
+  }
+
+  /* Vertical spacing for multiple events on same day (max 3 lanes) */
+  .lane-0 { top: 8px; }
+  .lane-1 { top: 30px; }
+  .lane-2 { top: 52px; }
+
+  /* Current time indicator line for today */
+  .now-line{
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--today);
+    box-shadow: 0 0 0 2px rgba(255,107,107,.15);
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  /* Horizontal scroll (small screens) */
+  .scroll-x{
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .hours, .track{
+    min-width: 480px; /* Ensure hour scale is horizontally scrollable on small screens */
+  }
+
+  /* Edit Panel */
+  .edit-controls{
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 100;
+    display: flex;
+    gap: 8px;
+  }
+  .btn{
+    padding: 8px 14px;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--text);
+  }
+  .btn:hover{
+    background: var(--muted);
+    transform: translateY(-1px);
+  }
+  .btn-primary{
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover{
+    background: #4a8ae6;
+  }
+
+  .edit-panel{
+    position: fixed;
+    top: 0;
+    right: -420px;
+    width: 400px;
+    height: 100vh;
+    background: var(--panel);
+    border-left: 1px solid var(--line);
+    box-shadow: -4px 0 24px rgba(0,0,0,0.3);
+    transition: right 0.3s ease;
+    z-index: 200;
+    overflow-y: auto;
+    padding: 20px;
+  }
+  .edit-panel.open{
+    right: 0;
+  }
+  .edit-panel h2{
+    margin: 0 0 20px 0;
+    font-size: 18px;
+    color: var(--text);
+  }
+  .form-group{
+    margin-bottom: 16px;
+  }
+  .form-group label{
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .form-group input,
+  .form-group select,
+  .form-group textarea{
+    width: 100%;
+    padding: 8px 10px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    resize: vertical;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus{
+    outline: none;
+    border-color: var(--accent);
+  }
+  .form-group textarea{
+    min-height: 80px;
+    line-height: 1.5;
+  }
+  .event-list{
+    margin-top: 20px;
+  }
+  .event-item{
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .event-item-info{
+    flex: 1;
+  }
+  .event-item-title{
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .event-item-time{
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .event-item-actions{
+    display: flex;
+    gap: 6px;
+  }
+  .btn-small{
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .btn-danger{
+    background: #ff4444;
+    border-color: #ff4444;
+    color: #fff;
+  }
+  .btn-danger:hover{
+    background: #cc3333;
+  }
+  .form-actions{
+    display: flex;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .form-actions .btn{
+    flex: 1;
+  }
+
+  /* Event Detail Panel */
+  .detail-panel{
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.95);
+    width: 500px;
+    max-width: 90vw;
+    max-height: 80vh;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 12px 48px rgba(0,0,0,0.5);
+    z-index: 300;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .detail-panel.open{
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    pointer-events: all;
+  }
+  .detail-header{
+    padding: 20px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .detail-header h3{
+    margin: 0;
+    font-size: 18px;
+    color: var(--text);
+  }
+  .detail-close{
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 24px;
+    cursor: pointer;
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+  }
+  .detail-close:hover{
+    background: var(--muted);
+    color: var(--text);
+  }
+  .detail-content{
+    padding: 20px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .detail-field{
+    margin-bottom: 16px;
+  }
+  .detail-field label{
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+  .detail-field .value{
+    font-size: 14px;
+    color: var(--text);
+    word-wrap: break-word;
+  }
+  .detail-field textarea{
+    width: 100%;
+    min-height: 100px;
+    padding: 10px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    resize: vertical;
+  }
+  .detail-field textarea:focus{
+    outline: none;
+    border-color: var(--accent);
+  }
+  .detail-actions{
+    padding: 16px 20px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+  .overlay{
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 250;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .overlay.show{
+    opacity: 1;
+    pointer-events: all;
+  }
+</style>
+</head>
+<body>
+  <div class="edit-controls">
+    <button class="btn btn-primary" id="editToggle">Edit Events</button>
+    <button class="btn" id="reloadBtn">Reload from File</button>
+    <!-- <button class="btn" id="clearBtn">Clear Storage</button> -->
+    <button class="btn" id="exportBtn">Export JSON</button>
+    <input type="file" id="importFile" accept=".json" style="display:none">
+    <button class="btn" id="importBtn">Import JSON</button>
+    <button class="btn" id="themeBtn" title="Color Mode">🎨</button>
+  </div>
+
+  <div class="edit-panel" id="editPanel">
+    <h2>Edit Events</h2>
+    <form id="eventForm">
+      <input type="hidden" id="eventId">
+      <div class="form-group">
+        <label>Title</label>
+        <input type="text" id="eventTitle" required>
+      </div>
+      <div class="form-group">
+        <label>Start Date</label>
+        <input type="date" id="eventStartDate" required>
+      </div>
+      <div class="form-group">
+        <label>Start Time</label>
+        <input type="time" id="eventStartTime" required>
+      </div>
+      <div class="form-group">
+        <label>End Date</label>
+        <input type="date" id="eventEndDate" required>
+      </div>
+      <div class="form-group">
+        <label>End Time</label>
+        <input type="time" id="eventEndTime" required>
+      </div>
+      <div class="form-group">
+        <label>Event Type</label>
+        <select id="eventType" required>
+          <!-- Options will be populated by JavaScript -->
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="eventNotes" rows="4" placeholder="Add notes about this event..."></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <button type="button" class="btn" id="cancelBtn">Cancel</button>
+      </div>
+    </form>
+
+    <div class="event-list" id="eventList" style="margin-top: 30px; padding-top: 30px; border-top: 2px solid var(--line);">
+      <h3 style="font-size: 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+        <span>Existing Events</span>
+      </h3>
+    </div>
+
+    <div class="event-types-section" style="margin-top: 30px; padding-top: 30px; border-top: 2px solid var(--line);">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; cursor: pointer;" id="eventTypesToggle">
+        <h3 style="font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px;">
+          <span>Event Types Management</span>
+        </h3>
+        <span id="eventTypesToggleIcon" style="font-size: 14px; color: var(--text-muted);">▼</span>
+      </div>
+      <div id="eventTypesContent" style="display: block;">
+        <div id="eventTypesList" style="margin-bottom: 16px;">
+          <!-- Event types will be populated here -->
+        </div>
+        <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+          <input type="text" id="newEventTypeName" placeholder="New event type name" style="flex: 1; padding: 8px; border: 2px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--text);">
+          <input type="color" id="newEventTypeColor" value="#6B8FD8" style="width: 60px; height: 38px; border: 2px solid var(--line); border-radius: 4px; cursor: pointer;">
+          <button type="button" class="btn btn-primary" id="addEventTypeBtn" style="padding: 8px 16px;">Add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="detailOverlay"></div>
+
+  <div class="detail-panel" id="detailPanel">
+    <div class="detail-header">
+      <h3 id="detailTitle">Event Details</h3>
+      <button class="detail-close" id="detailClose">×</button>
+    </div>
+    <div class="detail-content" id="detailContent">
+      <!-- Content will be filled dynamically -->
+    </div>
+    <div class="detail-actions">
+      <button class="btn" id="detailEditBtn">Edit Event</button>
+    </div>
+  </div>
+
+  <div class="calendar">
+    <div class="calendar-viewport">
+      <div class="header">
+        <div class="day-label-head">Date</div>
+        <div class="scroll-x">
+          <div class="hours" id="hours">
+            <!-- Generate 0-23 hour scale -->
+          </div>
+        </div>
+      </div>
+
+      <div class="rows" id="rows">
+        <!-- JS dynamically fills days and events -->
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ========== CONFIGURATION ==========
+  // Data is loaded from events.json or localStorage.
+  // Users can edit via the Edit Panel (button top-right).
+  // ====================================
+  
+  const startDate = new Date(); // Start date (default: today)
+  const daysToShow = 365;        // Number of consecutive days to display
+  const HOUR_START = 8;         // Start hour (8:00)
+  const HOUR_END = 20;          // End hour (20:00)
+  const HOUR_RANGE = HOUR_END - HOUR_START; // 12 hours
+  const MINUTES_START = HOUR_START * 60;    // 480 minutes
+  const MINUTES_RANGE = HOUR_RANGE * 60;    // 720 minutes
+  
+  // ========== THEME MANAGEMENT ==========
+  const themes = ['light', 'dark', 'colorful', 'funky'];
+  const themeIcons = {
+    'light': '☀️',
+    'dark': '🌙',
+    'colorful': '📰',
+    'funky': '🎨'
+  };
+  const themeNames = {
+    light: 'Light',
+    dark: 'Dark',
+    colorful: 'Colorful',
+    funky: 'Brown Pink'
+  };
+  
+  // Load saved theme or default to light
+  function loadTheme() {
+    const savedTheme = localStorage.getItem('calendarTheme') || 'light';
+    applyTheme(savedTheme);
+    return savedTheme;
+  }
+  
+  // Apply theme
+  function applyTheme(theme) {
+    if (!themes.includes(theme)) theme = 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('calendarTheme', theme);
+    
+    // Update button icon
+    const themeBtn = document.getElementById('themeBtn');
+    if (themeBtn) {
+      themeBtn.textContent = themeIcons[theme];
+      themeBtn.title = `Color Mode: ${themeNames[theme] || theme}`;
+    }
+  }
+  
+  // Cycle to next theme
+  function cycleTheme() {
+    const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+    const currentIndex = themes.indexOf(currentTheme);
+    const nextIndex = (currentIndex + 1) % themes.length;
+    applyTheme(themes[nextIndex]);
+  }
+  
+  // Initialize theme on page load (but wait for DOM to be ready)
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadTheme);
+  } else {
+    // DOM already loaded
+    setTimeout(loadTheme, 0);
+  }
+  
+  // ========== EVENT TYPE PRESETS ==========
+  // Loaded from event-types.json (easy to modify)
+  let EVENT_TYPES = {};
+  let DEFAULT_EVENT_TYPES = {}; // Store default types (cannot be deleted)
+  let CUSTOM_EVENT_TYPES = {}; // Store user custom types (can be edited/deleted)
+  
+  // Global state
+  let eventData = [];
+  let editingId = null;
+
+  // Load custom event types from localStorage
+  function loadCustomEventTypes() {
+    try {
+      const stored = localStorage.getItem('customEventTypes');
+      if (stored) {
+        CUSTOM_EVENT_TYPES = JSON.parse(stored);
+      } else {
+        CUSTOM_EVENT_TYPES = {};
+      }
+    } catch(e) {
+      console.warn('Failed to load custom event types:', e);
+      CUSTOM_EVENT_TYPES = {};
+    }
+  }
+
+  // Save custom event types to localStorage
+  function saveCustomEventTypes() {
+    localStorage.setItem('customEventTypes', JSON.stringify(CUSTOM_EVENT_TYPES));
+    mergeEventTypes();
+    updateEventTypeDropdown();
+    renderEventTypesList();
+  }
+
+  // Load user customizations for default types from localStorage
+  function loadDefaultTypeCustomizations() {
+    try {
+      const stored = localStorage.getItem('defaultTypeCustomizations');
+      if (stored) {
+        return JSON.parse(stored);
+      }
+    } catch(e) {
+      console.warn('Failed to load default type customizations:', e);
+    }
+    return {};
+  }
+
+  // Save user customizations for default types to localStorage
+  function saveDefaultTypeCustomizations(customizations) {
+    localStorage.setItem('defaultTypeCustomizations', JSON.stringify(customizations));
+  }
+
+  // Track deleted default types (so they can be hidden from merged list)
+  function loadDeletedDefaultTypes() {
+    try {
+      const stored = localStorage.getItem('deletedDefaultTypes');
+      return stored ? new Set(JSON.parse(stored)) : new Set();
+    } catch (e) {
+      console.warn('Failed to load deleted default types:', e);
+      return new Set();
+    }
+  }
+
+  function saveDeletedDefaultTypes(set) {
+    localStorage.setItem('deletedDefaultTypes', JSON.stringify(Array.from(set)));
+  }
+
+  // Get effective event type config (with user customizations applied)
+  function getEffectiveEventType(type) {
+    const customizations = loadDefaultTypeCustomizations();
+    const defaultConfig = DEFAULT_EVENT_TYPES[type];
+    const customConfig = CUSTOM_EVENT_TYPES[type];
+    
+    if (customConfig) {
+      return customConfig; // Custom types take priority
+    }
+    
+    if (defaultConfig) {
+      // Apply user customizations to default type if any
+      const customization = customizations[type];
+      if (customization) {
+        return {
+          label: customization.label !== undefined ? customization.label : defaultConfig.label,
+          color: customization.color !== undefined ? customization.color : defaultConfig.color
+        };
+      }
+      return defaultConfig;
+    }
+    
+    return null;
+  }
+
+  // Merge default and custom event types (with customizations applied)
+  function mergeEventTypes() {
+    EVENT_TYPES = {};
+    const customizations = loadDefaultTypeCustomizations();
+    const deletedDefaults = loadDeletedDefaultTypes();
+    
+    // Add default types with customizations
+    Object.keys(DEFAULT_EVENT_TYPES).forEach(type => {
+      if (deletedDefaults.has(type)) return; // skip deleted default types
+      EVENT_TYPES[type] = getEffectiveEventType(type);
+    });
+    
+    // Add custom types (override defaults if same key)
+    Object.assign(EVENT_TYPES, CUSTOM_EVENT_TYPES);
+  }
+
+  // Update event type dropdown
+  function updateEventTypeDropdown() {
+    const eventTypeSelect = document.getElementById('eventType');
+    if (eventTypeSelect) {
+      eventTypeSelect.innerHTML = '';
+      Object.entries(EVENT_TYPES).forEach(([type, config]) => {
+        const option = document.createElement('option');
+        option.value = type;
+        option.textContent = config.label;
+        eventTypeSelect.appendChild(option);
+      });
+    }
+  }
+
+  // Render event types management list
+  function renderEventTypesList() {
+    const eventTypesListEl = document.getElementById('eventTypesList');
+    if (!eventTypesListEl) return;
+
+    eventTypesListEl.innerHTML = '';
+
+    // Collect all types (default and custom) into a single array
+    const allTypes = [];
+    
+    // Add default types
+    Object.entries(DEFAULT_EVENT_TYPES).forEach(([type, defaultConfig]) => {
+      const effectiveConfig = getEffectiveEventType(type);
+      allTypes.push({
+        type,
+        config: effectiveConfig,
+        defaultConfig,
+        isDefault: true
+      });
+    });
+    
+    // Add custom types (excluding any that override default types)
+    Object.entries(CUSTOM_EVENT_TYPES).forEach(([type, config]) => {
+      if (!DEFAULT_EVENT_TYPES[type]) {
+        allTypes.push({
+          type,
+          config,
+          isDefault: false
+        });
+      }
+    });
+    
+    // Sort alphabetically by label
+    allTypes.sort((a, b) => a.config.label.localeCompare(b.config.label));
+    
+    if (allTypes.length === 0) {
+      const emptyMsg = document.createElement('div');
+      emptyMsg.style.padding = '12px';
+      emptyMsg.style.textAlign = 'center';
+      emptyMsg.style.color = 'var(--text-muted)';
+      emptyMsg.style.fontSize = '12px';
+      emptyMsg.textContent = 'No event types available.';
+      eventTypesListEl.appendChild(emptyMsg);
+      return;
+    }
+    
+    // Render all types together
+    allTypes.forEach(({ type, config, defaultConfig, isDefault }) => {
+      const item = document.createElement('div');
+      item.style.display = 'flex';
+      item.style.alignItems = 'center';
+      item.style.gap = '12px';
+      item.style.padding = '8px';
+      item.style.marginBottom = '6px';
+      item.style.background = 'var(--panel)';
+      item.style.borderRadius = '4px';
+      item.style.border = '1px solid var(--line)';
+      
+      const colorInput = document.createElement('input');
+      colorInput.type = 'color';
+      colorInput.value = config.color;
+      colorInput.style.width = '32px';
+      colorInput.style.height = '32px';
+      // No border for color swatch per request
+      colorInput.style.border = 'none';
+      colorInput.style.borderRadius = '4px';
+      colorInput.style.cursor = 'pointer';
+      
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.value = config.label;
+      nameInput.style.flex = '1';
+      nameInput.style.padding = '6px';
+      nameInput.style.border = '1px solid var(--line)';
+      nameInput.style.borderRadius = '4px';
+      nameInput.style.background = 'var(--bg)';
+      nameInput.style.color = 'var(--text)';
+      nameInput.style.fontSize = '13px';
+      
+      // Action button: Reset for default types, Delete for custom types
+      const actionBtn = document.createElement('button');
+      actionBtn.className = 'btn btn-small';
+      actionBtn.style.padding = '4px 12px';
+      actionBtn.style.fontSize = '12px';
+      
+      if (isDefault) {
+        // Default type: show Reset button
+        actionBtn.textContent = 'Reset';
+        actionBtn.onclick = () => {
+          if (confirm(`Reset "${config.label}" to default?`)) {
+            const currentCustomizations = loadDefaultTypeCustomizations();
+            delete currentCustomizations[type];
+            saveDefaultTypeCustomizations(currentCustomizations);
+            mergeEventTypes();
+            updateEventTypeDropdown();
+            renderEventTypesList();
+            renderCalendar(eventData);
+          }
+        };
+      } else {
+        // Custom type: show Delete button
+        actionBtn.textContent = 'Delete';
+        actionBtn.onclick = () => {
+          if (confirm(`Delete event type "${config.label}"? Events using this type will be reassigned to "Other".`)) {
+            delete CUSTOM_EVENT_TYPES[type];
+            // Reassign events using this type to "Other"
+            eventData.forEach(event => {
+              if (event.eventType === type) {
+                event.eventType = 'Other';
+              }
+            });
+            saveCustomEventTypes();
+            saveToStorage();
+            renderCalendar(eventData);
+            updateEventList();
+          }
+        };
+      }
+      
+      // Save changes for default types (customize)
+      let saveTimeout;
+      if (isDefault) {
+        const saveChanges = () => {
+          clearTimeout(saveTimeout);
+          saveTimeout = setTimeout(() => {
+            const currentCustomizations = loadDefaultTypeCustomizations();
+            if (!currentCustomizations[type]) {
+              currentCustomizations[type] = {};
+            }
+            const newLabel = nameInput.value.trim();
+            if (newLabel && newLabel !== defaultConfig.label) {
+              currentCustomizations[type].label = newLabel;
+            } else {
+              delete currentCustomizations[type].label;
+            }
+            currentCustomizations[type].color = colorInput.value;
+            saveDefaultTypeCustomizations(currentCustomizations);
+            mergeEventTypes();
+            updateEventTypeDropdown();
+            renderCalendar(eventData);
+          }, 500);
+        };
+        
+        nameInput.addEventListener('blur', saveChanges);
+        nameInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            nameInput.blur();
+          }
+        });
+        colorInput.addEventListener('change', () => {
+          const currentCustomizations = loadDefaultTypeCustomizations();
+          if (!currentCustomizations[type]) {
+            currentCustomizations[type] = {};
+          }
+          currentCustomizations[type].color = colorInput.value;
+          saveDefaultTypeCustomizations(currentCustomizations);
+          mergeEventTypes();
+          updateEventTypeDropdown();
+          renderCalendar(eventData);
+        });
+      } else {
+        // Save changes for custom types
+        const saveChanges = () => {
+          clearTimeout(saveTimeout);
+          saveTimeout = setTimeout(() => {
+            config.label = nameInput.value.trim() || config.label;
+            config.color = colorInput.value;
+            if (config.label) {
+              saveCustomEventTypes();
+              mergeEventTypes();
+              updateEventTypeDropdown();
+            }
+          }, 500);
+        };
+        
+        nameInput.addEventListener('blur', saveChanges);
+        nameInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            nameInput.blur();
+          }
+        });
+        colorInput.addEventListener('change', () => {
+          config.color = colorInput.value;
+          saveCustomEventTypes();
+          mergeEventTypes();
+          updateEventTypeDropdown();
+          renderCalendar(eventData);
+        });
+      }
+      
+      item.setAttribute('data-type-key', type);
+      item.appendChild(colorInput);
+      item.appendChild(nameInput);
+      item.appendChild(actionBtn);
+      eventTypesListEl.appendChild(item);
+    });
+  }
+
+  // Load event types from JSON
+  function loadEventTypes() {
+    return fetch('./event-types.json', { cache: 'no-cache' })
+      .then(r => {
+        if (!r.ok) throw new Error('Failed to load event-types.json');
+        return r.json();
+      })
+      .then(types => {
+        DEFAULT_EVENT_TYPES = types;
+        loadCustomEventTypes(); // Load user custom types
+        mergeEventTypes(); // Merge default and custom
+        updateEventTypeDropdown(); // Update dropdown
+        renderEventTypesList(); // Render management UI
+      })
+      .catch(err => {
+        console.warn('Failed to load event-types.json:', err);
+        DEFAULT_EVENT_TYPES = {};
+        loadCustomEventTypes();
+        mergeEventTypes();
+        updateEventTypeDropdown();
+        renderEventTypesList();
+      });
+  }
+
+  // Warn if opened via file:// where fetch is blocked by browsers
+  if (location.protocol === 'file:') {
+    const warn = document.createElement('div');
+    warn.style.position = 'fixed';
+    warn.style.bottom = '12px';
+    warn.style.right = '12px';
+    warn.style.background = '#2b2f3a';
+    warn.style.border = '1px solid #444b5a';
+    warn.style.color = '#e6e9ef';
+    warn.style.padding = '10px 12px';
+    warn.style.borderRadius = '8px';
+    warn.style.fontSize = '12px';
+    warn.style.boxShadow = '0 6px 18px rgba(0,0,0,0.35)';
+    warn.textContent = 'Open with a local server to load event-types.json and events.json (e.g., python -m http.server).';
+    document.body.appendChild(warn);
+  }
+
+  // Generate hour scale (8:00-20:00 only)
+  const hoursEl = document.getElementById('hours');
+  for (let h = 8; h < 20; h++){
+    const cell = document.createElement('div');
+    cell.className = 'hour-cell';
+    cell.textContent = `${String(h).padStart(2,'0')}:00`;
+    hoursEl.appendChild(cell);
+  }
+
+  // Prepare day list once
+  const rowsEl = document.getElementById('rows');
+  const days = [];
+  for (let i=0; i<daysToShow; i++){
+    const d = new Date(startDate);
+    d.setDate(d.getDate() + i);
+    d.setHours(0,0,0,0); // Ensure time is reset to 00:00:00.000
+    days.push(d);
+  }
+
+  // Normalize event shape: ensure eventType exists
+  function normalizeEvents(arr){
+    return (arr || []).map(evt => {
+      const eventType = evt.eventType || 'Other';
+      // Remove color field - it's now derived from eventType
+      const { color, ...rest } = evt;
+      return { ...rest, eventType };
+    });
+  }
+
+  // Load data: prefer localStorage, fallback to events.json
+  // forceFromFile: if true, skip localStorage and load directly from file
+  function loadData(forceFromFile = false){
+    if (!forceFromFile) {
+      const stored = localStorage.getItem('calendarEvents');
+      if (stored){
+        try{
+          eventData = normalizeEvents(JSON.parse(stored));
+          renderCalendar(eventData);
+          updateEventList();
+          saveToStorage();
+          return;
+        } catch(e){
+          console.warn('Failed to parse localStorage data');
+        }
+      }
+    }
+    // Load from file
+    fetch('./events.json', { cache: 'no-cache' })
+      .then(r => {
+        if (!r.ok) throw new Error('Failed to load events.json');
+        return r.json();
+      })
+      .then(data => {
+        eventData = normalizeEvents(data);
+        renderCalendar(eventData);
+        updateEventList();
+        saveToStorage();
+        alert('Events loaded from events.json successfully!');
+      })
+      .catch(err => {
+        const fallback = document.createElement('div');
+        fallback.style.padding = '16px';
+        fallback.style.color = '#e6e9ef';
+        fallback.textContent = `Error loading events.json: ${err.message}. Using empty calendar.`;
+        rowsEl.appendChild(fallback);
+        eventData = [];
+        updateEventList();
+        alert('Failed to load events.json: ' + err.message);
+      });
+  }
+
+  function saveToStorage(){
+    localStorage.setItem('calendarEvents', JSON.stringify(eventData));
+  }
+
+  // Get duration string (defined early for use in showEventDetail)
+  function getDuration(start, end) {
+    const ms = end - start;
+    const hours = Math.floor(ms / (1000 * 60 * 60));
+    const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+    if (hours === 0) return `${minutes} minute${minutes !== 1 ? 's' : ''}`;
+    if (minutes === 0) return `${hours} hour${hours !== 1 ? 's' : ''}`;
+    return `${hours} hour${hours !== 1 ? 's' : ''} ${minutes} minute${minutes !== 1 ? 's' : ''}`;
+  }
+
+  // Define showEventDetail early so it's available when renderCalendar is called
+  let viewingEventId = null;
+  window.showEventDetail = function(eventId) {
+    const event = eventData.find(e => e.id === eventId);
+    if (!event) return;
+    
+    // Detail panel elements (may not be ready when called)
+    const detailPanel = document.getElementById('detailPanel');
+    const detailOverlay = document.getElementById('detailOverlay');
+    const detailTitle = document.getElementById('detailTitle');
+    const detailContent = document.getElementById('detailContent');
+    
+    if (!detailPanel || !detailOverlay || !detailTitle || !detailContent) {
+      console.warn('Detail panel elements not ready');
+      return;
+    }
+    
+    viewingEventId = eventId;
+    const start = new Date(event.start);
+    const end = new Date(event.end);
+    // Get color from event type mapping
+    const eventTypeDisplay = (event.eventType && EVENT_TYPES[event.eventType]?.label) || event.eventType || 'Unknown';
+    const displayColor = (event.eventType && EVENT_TYPES[event.eventType]?.color) || '#5b9cff';
+    
+    detailTitle.textContent = event.title;
+    
+    detailContent.innerHTML = `
+      <div class="detail-field">
+        <label>Start Time</label>
+        <div class="value">${start.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} at ${start.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</div>
+      </div>
+      <div class="detail-field">
+        <label>End Time</label>
+        <div class="value">${end.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} at ${end.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</div>
+      </div>
+      <div class="detail-field">
+        <label>Duration</label>
+        <div class="value">${getDuration(start, end)}</div>
+      </div>
+      <div class="detail-field">
+        <label>Event Type</label>
+        <div class="value" style="display: flex; align-items: center; gap: 8px;">
+          <span style="display: inline-block; width: 20px; height: 20px; background: ${displayColor}; border-radius: 4px; border: 1px solid var(--line);"></span>
+          <span>${eventTypeDisplay}</span>
+        </div>
+      </div>
+      <div class="detail-field">
+        <label>Notes</label>
+        <div class="value" style="white-space: pre-wrap; min-height: 40px; padding: 10px; background: var(--bg); border-radius: 6px;">${event.notes || '<em style="color: var(--text-muted);">No notes</em>'}</div>
+      </div>
+    `;
+    
+    detailPanel.classList.add('open');
+    detailOverlay.classList.add('show');
+  };
+
+  // Load event types first, then load event data
+  loadEventTypes().then(() => {
+    loadData();
+  });
+
+  function renderCalendar(data){
+    // Clear existing rows
+    rowsEl.innerHTML = '';
+    
+    // Slice events by day (cross-day events split)
+    const itemsByDay = sliceItemsByDay(data, days);
+
+    // Render each day
+    days.forEach((day, idx) => {
+    const row = document.createElement('div');
+    row.className = 'day-row';
+    
+    // Add weekend class for Saturday (6) and Sunday (0)
+    const dayOfWeek = day.getDay();
+    if (dayOfWeek === 0 || dayOfWeek === 6) {
+      row.classList.add('weekend');
+    }
+
+    // Left date label
+    const label = document.createElement('div');
+    label.className = 'day-label';
+    const dateStr = `${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,'0')}-${String(day.getDate()).padStart(2,'0')}`;
+    const weekdayStr = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][day.getDay()];
+    label.innerHTML = `
+      <div class="date">${dateStr}</div>
+      <div class="weekday">${weekdayStr}</div>
+    `;
+
+    const track = document.createElement('div');
+    track.className = 'track';
+    const subgrid = document.createElement('div');
+    subgrid.className = 'subgrid';
+    track.appendChild(subgrid);
+
+    // Today current time indicator line
+    const now = new Date();
+    if (isSameDate(now, day)){
+      const minutes = now.getHours() * 60 + now.getMinutes();
+      // Only show if within visible range (8:00-20:00)
+      if (minutes >= MINUTES_START && minutes < HOUR_END * 60) {
+        const leftPct = ((minutes - MINUTES_START) / MINUTES_RANGE) * 100;
+        const nowLine = document.createElement('div');
+        nowLine.className = 'now-line';
+        nowLine.style.left = `${leftPct}%`;
+        track.appendChild(nowLine);
+      }
+    }
+
+    // Assign lanes to avoid vertical overlap on the same day
+    const segments = itemsByDay[idx] ?? [];
+    const { placed: segmentsWithLane, laneCount } = assignLanes(segments);
+
+    // Dynamic track height based on lane count
+    const laneHeight = 20;  // must match .item height
+    const laneGap = 4;      // vertical gap between lanes
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+    const paddingV = isWeekend ? 2 : 8;     // Smaller padding for weekends
+    const minHeight = isWeekend ? 6 : 40; // Very compact min height for weekends
+    const totalHeight = paddingV * 2 + (laneCount > 0 ? (laneCount * laneHeight + (laneCount - 1) * laneGap) : 0);
+    track.style.height = `${Math.max(totalHeight, minHeight)}px`;
+
+    // Render event blocks (only those within 8:00-20:00)
+    segmentsWithLane.forEach(seg => {
+      const {eventId, title, color, startMinutes, endMinutes, lane} = seg;
+      
+      // Skip if event is completely outside visible range
+      if (endMinutes < MINUTES_START || startMinutes >= HOUR_END * 60) return;
+      
+      // Color is already hex from event-types.json mapping
+      const colorHex = color || '#5b9cff';
+      
+      // Clamp start and end to visible range for calculation
+      const visibleStartMinutes = Math.max(startMinutes, MINUTES_START);
+      const visibleEndMinutes = Math.min(endMinutes, HOUR_END * 60);
+      
+      // Calculate position relative to visible range (8:00-20:00)
+      const leftPct = ((visibleStartMinutes - MINUTES_START) / MINUTES_RANGE) * 100;
+      const widthPct = Math.max(((visibleEndMinutes - visibleStartMinutes) / MINUTES_RANGE) * 100, 0.2); // At least 0.2% visible
+      const el = document.createElement('div');
+      el.className = 'item';
+      el.dataset.eventId = eventId;
+      
+      // Apply dynamic color
+      const rgb = hexToRgb(colorHex);
+      if (rgb) {
+        el.style.background = `linear-gradient(135deg, rgba(${rgb.r},${rgb.g},${rgb.b},.22), rgba(${rgb.r},${rgb.g},${rgb.b},.12))`;
+        el.style.borderColor = `rgba(${rgb.r},${rgb.g},${rgb.b},.35)`;
+      }
+      
+      el.style.left = `${leftPct}%`;
+      el.style.width = `${widthPct}%`;
+      el.style.top = `${paddingV + lane * (laneHeight + laneGap)}px`;
+      el.title = `${title}  ${mmToLabel(startMinutes)} - ${mmToLabel(endMinutes)}`;
+      el.style.cursor = 'pointer';
+      el.innerHTML = `
+        <span class="dot" style="background: ${colorHex};"></span>
+        <span class="title">${title}</span>
+        <span class="time">(${mmToLabel(startMinutes)} - ${mmToLabel(endMinutes)})</span>
+      `;
+      // Click to show details
+      el.addEventListener('click', () => showEventDetail(eventId));
+      subgrid.appendChild(el);
+    });
+
+    row.appendChild(label);
+    // Make hour grid horizontally scrollable
+    const scrollWrap = document.createElement('div');
+    scrollWrap.className = 'scroll-x';
+    scrollWrap.appendChild(track);
+
+    row.appendChild(scrollWrap);
+    rowsEl.appendChild(row);
+    });
+    
+    // Update grid background height to match actual content height precisely
+    const updateGridHeight = () => {
+      const actualHeight = rowsEl.scrollHeight; // includes borders
+      const gridHeight = actualHeight; // no buffer
+      rowsEl.style.setProperty('--grid-height', `${gridHeight}px`);
+    };
+    
+    // Update after a short delay to ensure DOM is fully rendered
+    setTimeout(updateGridHeight, 50);
+    // Also update on window resize to keep in sync
+    window.addEventListener('resize', updateGridHeight, { once: true });
+  }
+
+  // Helper: convert relative offset + HH:MM to ISO string
+  function isoRelativeDay(offsetDays, hhmm){
+    const [h, m] = hhmm.split(':').map(Number);
+    const d = new Date();
+    d.setHours(0,0,0,0);
+    d.setDate(d.getDate() + offsetDays);
+    d.setHours(h, m, 0, 0);
+    return d.toISOString();
+  }
+
+  function isSameDate(a, b){
+    return a.getFullYear() === b.getFullYear()
+      && a.getMonth() === b.getMonth()
+      && a.getDate() === b.getDate();
+  }
+
+  function mmToLabel(totalMinutes){
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  }
+
+  // Convert hex color to RGB
+  function hexToRgb(hex) {
+    if (!hex || !hex.startsWith('#')) return null;
+    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result ? {
+      r: parseInt(result[1], 16),
+      g: parseInt(result[2], 16),
+      b: parseInt(result[3], 16)
+    } : null;
+  }
+
+  // Slice original events into per-day segments
+  // This function splits events that span multiple days into separate segments for each day
+  function sliceItemsByDay(items, days){
+    const result = days.map(() => []);
+    
+    // Process each calendar day
+    days.forEach((day, dayIndex) => {
+      // Create a fresh copy of the day date and normalize to start of day
+      const dayDate = new Date(day);
+      dayDate.setHours(0, 0, 0, 0);
+      const dayStartTime = dayDate.getTime();
+      
+      // Calculate end of day (start of next day - 1ms)
+      const nextDay = new Date(dayDate);
+      nextDay.setDate(nextDay.getDate() + 1);
+      const dayEndTime = nextDay.getTime() - 1; // End of day is 1ms before next day starts
+      
+      // Process each event
+      items.forEach(event => {
+        // Parse event start and end times
+        const eventStartTime = new Date(event.start).getTime();
+        const eventEndTime = new Date(event.end).getTime();
+        
+        // Validate parsed dates
+        if (isNaN(eventStartTime) || isNaN(eventEndTime)) {
+          console.warn('Invalid event date:', event);
+          return;
+        }
+        
+        // Check if event overlaps with this day
+        // Event overlaps if: eventStart < dayEnd AND eventEnd > dayStart
+        if (eventEndTime <= dayStartTime || eventStartTime >= dayEndTime) {
+          return; // No overlap, skip this event for this day
+        }
+        
+        // Calculate the intersection segment for this day
+        const segmentStartTime = Math.max(eventStartTime, dayStartTime);
+        const segmentEndTime = Math.min(eventEndTime, dayEndTime);
+        
+        // Convert back to Date objects to extract hours/minutes
+        const segmentStart = new Date(segmentStartTime);
+        const segmentEnd = new Date(segmentEndTime);
+        
+        // Validate the segment
+        if (segmentStartTime >= segmentEndTime) {
+          return; // Invalid segment
+        }
+        
+        // Calculate minutes from midnight for this day
+        const startMinutes = segmentStart.getHours() * 60 + segmentStart.getMinutes();
+        const endMinutes = segmentEnd.getHours() * 60 + segmentEnd.getMinutes();
+        
+        // Validate minute values
+        if (isNaN(startMinutes) || isNaN(endMinutes) || startMinutes < 0 || endMinutes < 0 || startMinutes >= 1440 || endMinutes >= 1440) {
+          console.warn('Invalid minutes calculated:', { startMinutes, endMinutes, segmentStart, segmentEnd, event });
+          return;
+        }
+        
+        // Get event color from type mapping
+        const eventColor = (event.eventType && EVENT_TYPES[event.eventType]?.color) || '#5b9cff';
+        
+        // Add segment to this day's result
+        result[dayIndex].push({
+          eventId: event.id,
+          title: event.title,
+          color: eventColor,
+          startMinutes,
+          endMinutes,
+          notes: event.notes || '',
+        });
+      });
+    });
+    
+    return result;
+  }
+
+  // Dynamic lane assignment to avoid overlap (create lanes as needed)
+  function assignLanes(segments){
+    // Sort by start time
+    const segs = [...segments].sort((a,b)=>a.startMinutes-b.startMinutes);
+    const lanes = []; // each lane holds placed segments for end-time checks
+    const placed = [];
+    segs.forEach(seg => {
+      let laneIndex = -1;
+      for (let i = 0; i < lanes.length; i++){
+        const last = lanes[i][lanes[i].length - 1];
+        if (!last || last.endMinutes <= seg.startMinutes){
+          laneIndex = i;
+          break;
+        }
+      }
+      if (laneIndex === -1){
+        lanes.push([]);
+        laneIndex = lanes.length - 1;
+      }
+      lanes[laneIndex].push(seg);
+      placed.push({ ...seg, lane: laneIndex });
+    });
+    return { placed, laneCount: lanes.length };
+  }
+
+  // Optional: refresh current time indicator every minute
+  setInterval(()=>{
+    document.querySelectorAll('.day-row').forEach((row, idx) => {
+      const day = new Date(startDate);
+      day.setHours(0,0,0,0);
+      day.setDate(day.getDate() + idx);
+      const now = new Date();
+      const line = row.querySelector('.now-line');
+      if (isSameDate(now, day)){
+        const minutes = now.getHours()*60 + now.getMinutes();
+        // Only update if within visible range (8:00-20:00)
+        if (minutes >= MINUTES_START && minutes < HOUR_END * 60) {
+          const leftPct = ((minutes - MINUTES_START) / MINUTES_RANGE) * 100;
+          if (line){
+            line.style.left = `${leftPct}%`;
+          }
+        } else if (line) {
+          // Remove if outside visible range
+          line.remove();
+        }
+      } else if (line){
+        // Remove if not today
+        line.remove();
+      }
+    });
+  }, 60 * 1000);
+
+  // ========== EDIT PANEL FUNCTIONALITY ==========
+  
+  const editPanel = document.getElementById('editPanel');
+  const editToggle = document.getElementById('editToggle');
+  const eventForm = document.getElementById('eventForm');
+  const eventList = document.getElementById('eventList');
+  const cancelBtn = document.getElementById('cancelBtn');
+  const reloadBtn = document.getElementById('reloadBtn');
+  const themeBtn = document.getElementById('themeBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const importBtn = document.getElementById('importBtn');
+  const importFile = document.getElementById('importFile');
+  
+  // Theme toggle button
+  if (themeBtn) {
+    themeBtn.addEventListener('click', cycleTheme);
+  }
+  
+  // Reload from file button
+  if (reloadBtn) {
+    reloadBtn.addEventListener('click', () => {
+      if (confirm('Reload events from events.json? This will replace current events in localStorage.')) {
+        loadData(true); // Force reload from file
+      }
+    });
+  }
+  
+  // Clear localStorage button (only if button exists)
+  const clearBtn = document.getElementById('clearBtn');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      if (confirm('Clear all events from localStorage? This will delete all saved events. You can reload from events.json afterward.')) {
+        localStorage.removeItem('calendarEvents');
+        eventData = [];
+        renderCalendar(eventData);
+        updateEventList();
+        alert('localStorage cleared! Click "Reload from File" to load events.json');
+      }
+    });
+  }
+
+  // Toggle edit panel
+  function toggleEditPanel() {
+    editPanel.classList.toggle('open');
+    editToggle.textContent = editPanel.classList.contains('open') ? 'Close Editor' : 'Edit Events';
+    // Refresh event types list when opening panel
+    if (editPanel.classList.contains('open')) {
+      renderEventTypesList();
+    }
+  }
+
+  editToggle.addEventListener('click', toggleEditPanel);
+
+  // Event types dropdown will be populated by loadEventTypes()
+
+  // Toggle Event Types Management section
+  const eventTypesToggle = document.getElementById('eventTypesToggle');
+  const eventTypesContent = document.getElementById('eventTypesContent');
+  const eventTypesToggleIcon = document.getElementById('eventTypesToggleIcon');
+  
+  if (eventTypesToggle && eventTypesContent && eventTypesToggleIcon) {
+    // Load saved collapse state from localStorage
+    const savedCollapsed = localStorage.getItem('eventTypesCollapsed') === 'true';
+    if (savedCollapsed) {
+      eventTypesContent.style.display = 'none';
+      eventTypesToggleIcon.textContent = '▶';
+    }
+    
+    eventTypesToggle.addEventListener('click', () => {
+      const isCollapsed = eventTypesContent.style.display === 'none';
+      eventTypesContent.style.display = isCollapsed ? 'block' : 'none';
+      eventTypesToggleIcon.textContent = isCollapsed ? '▼' : '▶';
+      localStorage.setItem('eventTypesCollapsed', !isCollapsed ? 'true' : 'false');
+    });
+  }
+
+  // Add new event type button
+  const addEventTypeBtn = document.getElementById('addEventTypeBtn');
+  const newEventTypeName = document.getElementById('newEventTypeName');
+  const newEventTypeColor = document.getElementById('newEventTypeColor');
+  
+  if (addEventTypeBtn && newEventTypeName && newEventTypeColor) {
+    addEventTypeBtn.addEventListener('click', () => {
+      const name = newEventTypeName.value.trim();
+      if (!name) {
+        alert('Please enter an event type name');
+        return;
+      }
+      
+      // Check if name already exists
+      const existingKeys = Object.keys(EVENT_TYPES);
+      const existingNames = Object.values(EVENT_TYPES).map(t => t.label.toLowerCase());
+      
+      if (existingNames.includes(name.toLowerCase())) {
+        alert('An event type with this name already exists');
+        return;
+      }
+      
+      // Generate a unique key from the name
+      let key = name.replace(/[^a-zA-Z0-9]/g, '');
+      if (!key) key = 'CustomType';
+      
+      // Make sure key is unique
+      let uniqueKey = key;
+      let counter = 1;
+      while (CUSTOM_EVENT_TYPES[uniqueKey] || DEFAULT_EVENT_TYPES[uniqueKey]) {
+        uniqueKey = `${key}${counter}`;
+        counter++;
+      }
+      
+      // Add to custom types
+      CUSTOM_EVENT_TYPES[uniqueKey] = {
+        label: name,
+        color: newEventTypeColor.value
+      };
+      
+      // Save and update UI
+      saveCustomEventTypes();
+      saveToStorage(); // Update calendar if events use this type
+      renderCalendar(eventData);
+      
+      // Clear input
+      newEventTypeName.value = '';
+      newEventTypeColor.value = '#6B8FD8';
+      
+      // Scroll to the new type
+      setTimeout(() => {
+        const newItem = document.querySelector(`[data-type-key="${uniqueKey}"]`);
+        if (newItem) {
+          newItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }, 100);
+    });
+    
+    // Allow Enter key to add
+    newEventTypeName.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        addEventTypeBtn.click();
+      }
+    });
+  }
+
+  // Cancel form and close panel
+  cancelBtn.addEventListener('click', () => {
+    eventForm.reset();
+    editingId = null;
+    document.getElementById('eventId').value = '';
+    toggleEditPanel();
+  });
+
+  // Close panel when clicking outside
+  document.addEventListener('click', (e) => {
+    if (editPanel.classList.contains('open') && 
+        !editPanel.contains(e.target) && 
+        !editToggle.contains(e.target)) {
+      toggleEditPanel();
+    }
+  });
+
+  // Form submit
+  eventForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = document.getElementById('eventId').value || `evt_${Date.now()}`;
+    const title = document.getElementById('eventTitle').value;
+    const startDate = document.getElementById('eventStartDate').value;
+    const startTime = document.getElementById('eventStartTime').value;
+    const endDate = document.getElementById('eventEndDate').value;
+    const endTime = document.getElementById('eventEndTime').value;
+    const eventType = document.getElementById('eventType').value;
+    const notes = document.getElementById('eventNotes').value || '';
+
+    const start = new Date(`${startDate}T${startTime}:00`).toISOString();
+    const end = new Date(`${endDate}T${endTime}:00`).toISOString();
+
+    // Save only eventType, color is automatically mapped from event-types.json
+    const event = { id, title, start, end, eventType, notes };
+
+    if (editingId){
+      // Update existing
+      const idx = eventData.findIndex(e => e.id === editingId);
+      if (idx >= 0) eventData[idx] = event;
+    } else {
+      // Add new
+      eventData.push(event);
+    }
+
+    saveToStorage();
+    renderCalendar(eventData);
+    updateEventList();
+    eventForm.reset();
+    editingId = null;
+    document.getElementById('eventId').value = '';
+    // Keep panel open after saving (optional - remove if you want it to close)
+  });
+
+  // Update event list display
+  function updateEventList(){
+    // Keep the header, clear only the content after it
+    const existingHeader = eventList.querySelector('h3');
+    if (!existingHeader) {
+      eventList.innerHTML = '<h3 style="font-size: 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;"><span>📅</span><span>Existing Events</span></h3>';
+    }
+    
+    // Remove all content after the header
+    const header = eventList.querySelector('h3');
+    while (eventList.lastChild !== header) {
+      eventList.removeChild(eventList.lastChild);
+    }
+    
+    if (eventData.length === 0){
+      const emptyMsg = document.createElement('p');
+      emptyMsg.style.fontSize = '12px';
+      emptyMsg.style.color = 'var(--text-muted)';
+      emptyMsg.textContent = 'No events yet. Add one above!';
+      eventList.appendChild(emptyMsg);
+      return;
+    }
+    eventData.forEach(event => {
+      const start = new Date(event.start);
+      const end = new Date(event.end);
+      const hasNotes = event.notes && event.notes.trim().length > 0;
+      
+      // Validate dates
+      let timeDisplay = '';
+      if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+        timeDisplay = '<span style="color: var(--text-muted);">Invalid Date</span>';
+      } else {
+        timeDisplay = `${start.toLocaleDateString('en-US')} ${start.toLocaleTimeString('en-US', {hour: '2-digit', minute:'2-digit'})} - ${end.toLocaleDateString('en-US')} ${end.toLocaleTimeString('en-US', {hour: '2-digit', minute:'2-digit'})}`;
+      }
+      
+      const item = document.createElement('div');
+      item.className = 'event-item';
+      item.innerHTML = `
+        <div class="event-item-info">
+          <div class="event-item-title">${event.title} ${hasNotes ? '📝' : ''}</div>
+          <div class="event-item-time">${timeDisplay}</div>
+          ${hasNotes ? `<div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${event.notes.substring(0, 50)}${event.notes.length > 50 ? '...' : ''}</div>` : ''}
+        </div>
+        <div class="event-item-actions">
+          <button class="btn btn-small" onclick="editEvent('${event.id}')">Edit</button>
+          <button class="btn btn-small btn-danger" onclick="deleteEvent('${event.id}')">Delete</button>
+        </div>
+      `;
+      eventList.appendChild(item);
+    });
+  }
+
+  // Edit event
+  window.editEvent = function(id){
+    const event = eventData.find(e => e.id === id);
+    if (!event) return;
+    editingId = id;
+    const start = new Date(event.start);
+    const end = new Date(event.end);
+    document.getElementById('eventId').value = event.id;
+    document.getElementById('eventTitle').value = event.title;
+    document.getElementById('eventStartDate').value = start.toISOString().split('T')[0];
+    document.getElementById('eventStartTime').value = `${String(start.getHours()).padStart(2,'0')}:${String(start.getMinutes()).padStart(2,'0')}`;
+    document.getElementById('eventEndDate').value = end.toISOString().split('T')[0];
+    document.getElementById('eventEndTime').value = `${String(end.getHours()).padStart(2,'0')}:${String(end.getMinutes()).padStart(2,'0')}`;
+    // Set event type (use stored type or default)
+    const eventTypeValue = event.eventType || 'Meeting';
+    document.getElementById('eventType').value = Object.keys(EVENT_TYPES).includes(eventTypeValue) ? eventTypeValue : 'Meeting';
+    document.getElementById('eventNotes').value = event.notes || '';
+    if (!editPanel.classList.contains('open')) {
+      editPanel.classList.add('open');
+      editToggle.textContent = 'Close Editor';
+    }
+  };
+
+  // Delete event
+  window.deleteEvent = function(id){
+    if (!confirm('Delete this event?')) return;
+    eventData = eventData.filter(e => e.id !== id);
+    saveToStorage();
+    renderCalendar(eventData);
+    updateEventList();
+  };
+
+  // Export JSON (downloads file - upload this to replace events.json on server)
+  exportBtn.addEventListener('click', () => {
+    const json = JSON.stringify(eventData, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'events.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // Import JSON
+  importBtn.addEventListener('click', () => {
+    importFile.click();
+  });
+
+  importFile.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (Array.isArray(data)){
+          eventData = data;
+          saveToStorage();
+          renderCalendar(eventData);
+          updateEventList();
+          alert('Events imported successfully!');
+        } else {
+          alert('Invalid JSON format. Expected an array.');
+        }
+      } catch(err){
+        alert('Failed to parse JSON: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+    importFile.value = '';
+  });
+
+  // ========== EVENT DETAIL PANEL ==========
+  
+  const detailPanel = document.getElementById('detailPanel');
+  const detailOverlay = document.getElementById('detailOverlay');
+  const detailClose = document.getElementById('detailClose');
+  const detailEditBtn = document.getElementById('detailEditBtn');
+
+  // Close detail panel
+  function closeDetailPanel() {
+    detailPanel.classList.remove('open');
+    detailOverlay.classList.remove('show');
+    viewingEventId = null;
+  }
+
+  detailClose.addEventListener('click', closeDetailPanel);
+  detailOverlay.addEventListener('click', closeDetailPanel);
+
+  // Edit in form
+  detailEditBtn.addEventListener('click', () => {
+    if (!viewingEventId) return;
+    closeDetailPanel();
+    editToggle.click(); // Open edit panel
+    window.editEvent(viewingEventId);
+  });
+
+  // Close detail panel on Escape key
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && detailPanel.classList.contains('open')) {
+      closeDetailPanel();
+    }
+  });
+
+</script>
+</body>
+</html>
+
